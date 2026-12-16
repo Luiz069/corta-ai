@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY public ./public
 
-ENV PORT=8765
+# Sem ENV PORT: a plataforma (Railway/Render) injeta $PORT e o app lê;
+# localmente o padrão do app.py é 8765.
 EXPOSE 8765
 CMD ["python", "app.py"]
