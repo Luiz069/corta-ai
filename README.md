@@ -33,24 +33,30 @@ python3 -m venv .venv
 # abre http://localhost:8765
 ```
 
-## Colocar online (Vercel + backend)
+## Colocar online (Render, um serviço só)
 
-São duas peças:
+O jeito mais simples: **um serviço no Render serve o site e o backend
+juntos** — o `app.py` entrega a página em `/` e a API em `/api`, na
+mesma origem, então não precisa configurar nada no site.
 
-1. **Site (frontend) na Vercel** — importe este repositório na Vercel
-   sem build. O `vercel.json` já aponta a saída para a pasta `public/`.
-2. **Servidor (backend) fora da Vercel** — baixar e cortar vídeo leva
-   minutos e usa FFmpeg, o que não cabe nas funções serverless da
-   Vercel. Suba o backend com o `Dockerfile`/`render.yaml` no Render
-   (New > Blueprint > este repositório), Railway, Fly.io ou uma VPS:
+1. No [Render](https://dashboard.render.com), clique em
+   **New > Blueprint**.
+2. Conecte este repositório (`Luiz069/corta-ai`) e clique em **Apply**.
+   O `render.yaml` já define o serviço Docker no plano gratuito.
+3. Quando o deploy terminar, abra o endereço do serviço
+   (ex.: `https://corta-ai.onrender.com`) — esse é o site funcionando.
+
+Alternativa com duas peças: site na Vercel (importe o repositório sem
+build; o `vercel.json` aponta a saída para `public/`) + backend no
+Render/Railway/Fly/VPS com o `Dockerfile`. Nesse caso, abra o site na
+Vercel, clique em **Configurar servidor** e informe o endereço do
+backend. Baixar e cortar vídeo leva minutos e usa FFmpeg, o que não
+cabe nas funções serverless da Vercel — por isso o backend fica fora.
 
 ```bash
 docker build -t corta-ai .
 docker run -p 8765:8765 corta-ai
 ```
-
-Depois, abra o site na Vercel, clique em **Configurar servidor** e
-informe o endereço do backend (ex.: `https://corta-ai-backend.onrender.com`).
 
 Atenção: baixar vídeos consome banda, disco e CPU. No plano gratuito
 do Render o servidor "dorme" sem uso e demora ~1 minuto para acordar,

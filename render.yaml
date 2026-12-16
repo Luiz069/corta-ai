@@ -1,11 +1,11 @@
-# Backend do Corta Aí no Render (o site em si fica na Vercel).
-# No Render: New > Blueprint > conecte este repositório.
+# Corta Aí no Render: um serviço só serve o site E o backend
+# (o app.py entrega a página em / e a API em /api, na mesma origem,
+# então não precisa de Vercel nem de "Configurar servidor").
+# No Render: New > Blueprint > conecte este repositório > Apply.
+# Não defina PORT aqui: o Render injeta a porta e o app lê $PORT.
 services:
   - type: web
-    name: corta-ai-backend
+    name: corta-ai
     runtime: docker
     plan: free
     healthCheckPath: /api/health
-    envVars:
-      - key: PORT
-        value: 8765
