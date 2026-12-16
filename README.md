@@ -33,35 +33,35 @@ python3 -m venv .venv
 # abre http://localhost:8765
 ```
 
-## Colocar online (Render, um serviço só)
+## Colocar online (Oracle Cloud Always Free)
 
-O jeito mais simples: **um serviço no Render serve o site e o backend
-juntos** — o `app.py` entrega a página em `/` e a API em `/api`, na
-mesma origem, então não precisa configurar nada no site.
+O caminho escolhido: uma VM gratuita da Oracle (Ampere A1, Ubuntu)
+rodando o site e o backend juntos — o `app.py` entrega a página em
+`/` e a API em `/api`, na mesma origem.
 
-1. No [Render](https://dashboard.render.com), clique em
-   **New > Blueprint**.
-2. Conecte este repositório (`Luiz069/corta-ai`) e clique em **Apply**.
-   O `render.yaml` já define o serviço Docker no plano gratuito.
-3. Quando o deploy terminar, abra o endereço do serviço
-   (ex.: `https://corta-ai.onrender.com`) — esse é o site funcionando.
-
-Alternativa com duas peças: site na Vercel (importe o repositório sem
-build; o `vercel.json` aponta a saída para `public/`) + backend no
-Render/Railway/Fly/VPS com o `Dockerfile`. Nesse caso, abra o site na
-Vercel, clique em **Configurar servidor** e informe o endereço do
-backend. Baixar e cortar vídeo leva minutos e usa FFmpeg, o que não
-cabe nas funções serverless da Vercel — por isso o backend fica fora.
+1. Crie a conta em [oracle.com/cloud/free](https://www.oracle.com/cloud/free/)
+   (pede cartão só para verificação; dentro do Always Free não cobra).
+   Escolha a região **Brazil East (São Paulo)** — ela não pode mudar depois.
+2. Crie a instância: **Compute > Instances > Create instance**, imagem
+   **Ubuntu**, shape **VM.Standard.A1.Flex** com **2 OCPUs e 12 GB**
+   (limite do Always Free numa conta gratuita), e cole a chave SSH
+   pública de quem vai administrar em **Add SSH keys > Paste public keys**.
+3. Na **Security List** da VCN, adicione regras de entrada
+   (ingress) `0.0.0.0/0` TCP nas portas **80** e **443**.
+4. Na VM, rode o instalador (instala Docker, sobe o app e o Caddy com
+   HTTPS automático num domínio `*.sslip.io` derivado do IP):
 
 ```bash
-docker build -t corta-ai .
-docker run -p 8765:8765 corta-ai
+curl -fsSL https://raw.githubusercontent.com/Luiz069/corta-ai/main/deploy/oracle-setup.sh | bash
 ```
 
-Atenção: baixar vídeos consome banda, disco e CPU. No plano gratuito
-do Render o servidor "dorme" sem uso e demora ~1 minuto para acordar,
-e o processamento é lento; para uso público de verdade, o ideal é uma
-VPS ou plano pago, fila de trabalhos e limite por usuário.
+Para atualizar depois: `corta-ai-update` (git pull + rebuild).
+
+Alternativas já preparadas no repositório: **Railway** (`railway.json`,
+plano Free com US$ 5 de uso/mês, sem cartão, dorme sem uso) e
+**Render** (`render.yaml`, Free, dorme sem uso e é bem fraco).
+Site na Vercel sozinho não funciona: baixar e cortar vídeo leva
+minutos e usa FFmpeg, o que não cabe nas funções serverless dela.
 
 ## Limites do MVP
 
