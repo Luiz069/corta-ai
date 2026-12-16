@@ -111,9 +111,13 @@ def parse_vtt(path):
         g = [int(x) for x in m.groups()]
         start = g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 1000
         end = g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 1000
-        lines = block[m.end():].strip().splitlines()
-        text = " ".join(lines)
+        # Descarta o resto da linha de tempo (ex.: "align:start position:0%")
+        rest = block[m.end():]
+        text = rest.split("\n", 1)[1] if "\n" in rest else ""
         text = re.sub(r"<[^>]+>", " ", text)          # tags de tempo/cor
+        text = text.replace("&gt;", " ").replace("&lt;", " ").replace("&amp;", "&")
+        text = re.sub(r"\[[^\]]*\]", " ", text)       # [música], [aplausos]…
+        text = text.replace(">>", " ")
         text = re.sub(r"\s+", " ", text).strip()
         if text:
             cues.append({"start": start, "end": end, "text": text})
