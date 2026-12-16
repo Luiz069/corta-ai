@@ -1,0 +1,11 @@
+# Backend do Corta Aí no Render (o site em si fica na Vercel).
+# No Render: New > Blueprint > conecte este repositório.
+services:
+  - type: web
+    name: corta-ai-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8765

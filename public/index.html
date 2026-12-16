@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corta Aí — clipes automáticos com IA</title>
+<style>
+  :root{
+    --bg:#0a0a0c; --surface:#141418; --surface2:#1c1c22; --border:#2a2a33;
+    --text:#f5f5f7; --muted:#9a9aa8; --red:#e50914; --red-dark:#b00610;
+    --green:#22c55e; --yellow:#facc15; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .glow{position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(700px 380px at 50% -80px, rgba(229,9,20,.28), transparent 65%),
+    radial-gradient(500px 300px at 90% 110%, rgba(229,9,20,.10), transparent 60%)}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 70px;position:relative}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:56px}
+  .logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(145deg,var(--red),var(--red-dark));
+    display:grid;place-items:center;font-size:22px;font-weight:900;color:#fff;box-shadow:0 8px 24px rgba(229,9,20,.4)}
+  .brand{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .brand span{color:var(--red)}
+  .badge{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);
+    padding:5px 11px;border-radius:999px;background:var(--surface)}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.06;letter-spacing:-.03em;text-align:center;font-weight:850}
+  h1 .red{color:var(--red)}
+  .sub{text-align:center;color:var(--muted);font-size:clamp(15px,2.4vw,18px);margin:18px auto 36px;max-width:620px;line-height:1.55}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .urlrow{display:flex;gap:10px;flex-wrap:wrap}
+  .urlrow input{flex:1;min-width:240px;background:var(--bg);border:1px solid var(--border);border-radius:12px;
+    color:var(--text);font-size:16px;padding:15px 16px;outline:none;transition:border-color .15s}
+  .urlrow input:focus{border-color:var(--red)}
+  .btn{background:linear-gradient(145deg,var(--red),var(--red-dark));color:#fff;border:0;border-radius:12px;
+    font-size:16px;font-weight:750;padding:15px 26px;cursor:pointer;transition:transform .12s,opacity .12s;white-space:nowrap}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:wait;transform:none}
+  .options{display:flex;gap:26px;flex-wrap:wrap;margin-top:20px}
+  .opt label{display:block;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .chips{display:flex;gap:7px}
+  .chip{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:999px;
+    padding:8px 15px;font-size:14px;font-weight:650;cursor:pointer;transition:all .13s}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+  .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;font-weight:600;padding-top:4px}
+  .toggle input{appearance:none;width:44px;height:24px;border-radius:999px;background:var(--surface2);
+    border:1px solid var(--border);position:relative;cursor:pointer;transition:background .15s;flex:none}
+  .toggle input:checked{background:var(--red);border-color:var(--red)}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:#fff;transition:left .15s}
+  .toggle input:checked::after{left:22px}
+  .hint{margin-top:16px;font-size:13px;color:var(--muted);line-height:1.5}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:34px}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+  .step .n{width:30px;height:30px;border-radius:9px;background:rgba(229,9,20,.15);color:var(--red);
+    display:grid;place-items:center;font-weight:850;margin-bottom:12px}
+  .step h3{font-size:16px;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:14px;line-height:1.55}
+  #progressBox{display:none;margin-top:26px}
+  .videohead{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+  .videohead img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--surface2)}
+  .videohead h2{font-size:18px;line-height:1.3}
+  .videohead p{color:var(--muted);font-size:14px;margin-top:4px}
+  .bar{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--red-dark),var(--red));transition:width .6s ease}
+  .pmsg{margin-top:12px;color:var(--muted);font-size:15px;display:flex;gap:9px;align-items:center}
+  .spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--red);
+    border-radius:50%;animation:sp .7s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .error{display:none;margin-top:22px;background:rgba(229,9,20,.1);border:1px solid rgba(229,9,20,.45);
+    color:#ffb4b8;border-radius:14px;padding:16px 18px;font-size:15px;line-height:1.55}
+  #results{display:none;margin-top:40px}
+  #results h2{font-size:26px;letter-spacing:-.02em;margin-bottom:6px}
+  #results .rsub{color:var(--muted);margin-bottom:22px;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;
+    display:flex;flex-direction:column}
+  .card .vidwrap{position:relative;background:#000}
+  .card video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
+  .score{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);
+    border:1px solid rgba(250,204,21,.5);color:var(--yellow);font-weight:850;font-size:14px;
+    padding:5px 11px;border-radius:999px}
+  .rank{position:absolute;top:10px;right:10px;background:var(--red);color:#fff;font-weight:850;
+    font-size:13px;padding:5px 10px;border-radius:999px}
+  .card .body{padding:16px;display:flex;flex-direction:column;gap:9px;flex:1}
+  .card h3{font-size:15.5px;line-height:1.4}
+  .meta{color:var(--muted);font-size:13px}
+  .tags{color:#7dd3fc;font-size:13px;line-height:1.5;word-break:break-word}
+  .transcript{color:var(--muted);font-size:13px;line-height:1.55;display:-webkit-box;
+    -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .actions{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+  .dl{flex:1;text-align:center;background:var(--red);color:#fff;text-decoration:none;font-weight:750;
+    font-size:14.5px;padding:11px;border-radius:10px}
+  .copy{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-weight:650;
+    font-size:14px;padding:11px 14px;border-radius:10px;cursor:pointer}
+  footer{margin-top:60px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  @media(max-width:560px){.videohead img{display:none}.btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <header>
+    <div class="logo">▶</div>
+    <div class="brand">CORTA<span>AÍ</span></div>
+    <div class="badge">MVP · clipes com IA</div>
+  </header>
+
+  <h1>Um vídeo longo vira<br><span class="red">clipes prontos pra postar</span></h1>
+  <p class="sub">Cole o link de um vídeo do YouTube. A IA lê a transcrição, encontra os
+  momentos com maior potencial e entrega os cortes em vertical, com legenda.</p>
+
+  <div class="panel">
+    <div class="urlrow">
+      <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+      <button class="btn" id="go">Gerar clipes</button>
+    </div>
+    <div class="options">
+      <div class="opt">
+        <label>Quantos clipes</label>
+        <div class="chips" id="countChips">
+          <button class="chip" data-v="3">3</button>
+          <button class="chip on" data-v="5">5</button>
+          <button class="chip" data-v="8">8</button>
+        </div>
+      </div>
+      <div class="opt">
+        <label>Duração de cada um</label>
+        <div class="chips" id="durChips">
+          <button class="chip" data-v="30">30s</button>
+          <button class="chip on" data-v="45">45s</button>
+          <button class="chip" data-v="60">60s</button>
+        </div>
+      </div>
+      <div class="opt">
+        <label>Legenda no vídeo</label>
+        <label class="toggle"><input type="checkbox" id="captions" checked> Queimar legenda</label>
+      </div>
+    </div>
+    <p class="hint">Funciona melhor com vídeos que têm fala e legenda (podcast, entrevista, aula,
+    gameplay comentada). Use vídeos seus ou com permissão de uso.
+    <a href="#" id="cfgServer" style="color:var(--muted)">Configurar servidor</a></p>
+  </div>
+
+  <div class="panel" id="progressBox">
+    <div class="videohead" id="videoHead" style="display:none">
+      <img id="vThumb" alt="">
+      <div><h2 id="vTitle"></h2><p id="vMeta"></p></div>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="pmsg"><div class="spin" id="spin"></div><span id="pText">Preparando…</span></div>
+  </div>
+
+  <div class="error" id="errorBox"></div>
+
+  <section id="results">
+    <h2>Seus clipes</h2>
+    <p class="rsub" id="rSub"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Cole o link</h3>
+      <p>Qualquer vídeo público do YouTube, de até 2 horas.</p></div>
+    <div class="step"><div class="n">2</div><h3>A IA escolhe os momentos</h3>
+      <p>Frases de impacto, perguntas, ritmo de fala e picos de energia viram nota de potencial.</p></div>
+    <div class="step"><div class="n">3</div><h3>Baixe e poste</h3>
+      <p>Vertical 9:16 com legenda, título e hashtags — pronto pra Shorts, Reels e TikTok.</p></div>
+  </div>
+
+  <footer>Corta Aí · MVP feito para o Luiz<br>
+  Respeite os direitos autorais: clipe vídeos seus ou autorizados.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let clipCount = 5, clipDur = 45, pollTimer = null;
+// Vazio = mesmo domínio (rodando local). Na Vercel, aponta pro backend
+// (Render/Railway/VPS) salvo pelo link "Configurar servidor".
+let API_BASE = (localStorage.getItem('corta_api_base') || '').replace(/\/$/, '');
+$('cfgServer').addEventListener('click', e => {
+  e.preventDefault();
+  const atual = API_BASE || 'https://corta-ai-backend.onrender.com';
+  const url = prompt('Endereço do servidor do Corta Aí (backend):', atual);
+  if(url !== null){
+    API_BASE = url.trim().replace(/\/$/, '');
+    localStorage.setItem('corta_api_base', API_BASE);
+    $('errorBox').style.display = 'none';
+  }
+});
+
+function chipGroup(id, setter){
+  $(id).addEventListener('click', e => {
+    const btn = e.target.closest('.chip'); if(!btn) return;
+    [...$(id).children].forEach(c => c.classList.remove('on'));
+    btn.classList.add('on'); setter(+btn.dataset.v);
+  });
+}
+chipGroup('countChips', v => clipCount = v);
+chipGroup('durChips', v => clipDur = v);
+
+function fmtDur(s){
+  if(!s) return '';
+  const m = Math.floor(s/60), h = Math.floor(m/60);
+  return h ? `${h}h${String(m%60).padStart(2,'0')}min` : `${m} min`;
+}
+function showError(msg){
+  $('errorBox').textContent = msg;
+  $('errorBox').style.display = 'block';
+  $('progressBox').style.display = 'none';
+  $('go').disabled = false;
+}
+
+async function start(){
+  const url = $('url').value.trim();
+  if(!url){ showError('Cole primeiro o link do vídeo do YouTube.'); return; }
+  $('errorBox').style.display = 'none';
+  $('results').style.display = 'none';
+  $('grid').innerHTML = '';
+  $('progressBox').style.display = 'block';
+  $('videoHead').style.display = 'none';
+  $('spin').style.display = 'block';
+  $('barFill').style.width = '3%';
+  $('pText').textContent = 'Enviando…';
+  $('go').disabled = true;
+  $('progressBox').scrollIntoView({behavior:'smooth', block:'center'});
+
+  try{
+    const res = await fetch(API_BASE + '/api/jobs', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url, clip_count:clipCount, clip_duration:clipDur,
+                            captions:$('captions').checked})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Algo deu errado.');
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => poll(data.id), 2000);
+    poll(data.id);
+  }catch(err){
+    showError(err.message === 'Failed to fetch'
+      ? (API_BASE || location.hostname === 'localhost'
+          ? 'Não consegui falar com o servidor do Corta Aí. Confira se ele está rodando ' +
+            '(iniciar.bat / iniciar.sh) e se o endereço em "Configurar servidor" está certo. ' +
+            'Se o backend estiver no plano gratuito, ele pode demorar ~1 minuto para acordar.'
+          : 'O servidor (backend) ainda não foi configurado neste site. Clique em ' +
+            '"Configurar servidor" e informe o endereço do backend.')
+      : err.message);
+  }
+}
+
+async function poll(id){
+  try{
+    const res = await fetch(API_BASE + '/api/jobs/' + id);
+    const job = await res.json();
+    if(job.title){
+      $('videoHead').style.display = 'flex';
+      $('vTitle').textContent = job.title;
+      $('vMeta').textContent = [job.channel, fmtDur(job.duration)].filter(Boolean).join(' · ');
+      if(job.thumbnail) $('vThumb').src = job.thumbnail;
+    }
+    $('barFill').style.width = (job.progress || 0) + '%';
+    $('pText').textContent = job.message || '';
+    if(job.status === 'done'){
+      clearInterval(pollTimer);
+      $('spin').style.display = 'none';
+      $('go').disabled = false;
+      renderClips(job);
+    }else if(job.status === 'error'){
+      clearInterval(pollTimer);
+      showError(job.message || 'Não consegui gerar os clipes desse vídeo.');
+    }
+  }catch(e){ /* tenta de novo no próximo ciclo */ }
+}
+
+function renderClips(job){
+  $('results').style.display = 'block';
+  $('rSub').textContent =
+    `${job.clips.length} clipes de “${job.title}”, do maior potencial pro menor.` +
+    (job.has_captions ? '' : ' Esse vídeo não tinha legenda, então a escolha foi pelos picos do áudio.');
+  $('grid').innerHTML = job.clips.map((c, i) => `
+    <article class="card">
+      <div class="vidwrap">
+        <video controls preload="metadata" poster="${API_BASE}/files/${job.id}/${c.thumb}"
+               src="${API_BASE}/files/${job.id}/${c.file}"></video>
+        <div class="score">★ ${c.score}</div>
+        <div class="rank">#${i+1}</div>
+      </div>
+      <div class="body">
+        <h3>${escapeHtml(c.title)}</h3>
+        <div class="meta">${c.start_label} → ${c.end_label} · ${Math.round(c.duration)}s · 9:16</div>
+        ${c.transcript ? `<p class="transcript">“${escapeHtml(c.transcript)}”</p>` : ''}
+        <p class="tags">${escapeHtml(c.hashtags)}</p>
+        <div class="actions">
+          <a class="dl" href="${API_BASE}/files/${job.id}/${c.file}?download=1">Baixar MP4</a>
+          <button class="copy" data-copy="${escapeAttr(c.title + '\n' + c.hashtags)}">Copiar título</button>
+        </div>
+      </div>
+    </article>`).join('');
+  $('results').scrollIntoView({behavior:'smooth'});
+  document.querySelectorAll('.copy').forEach(btn => btn.onclick = async () => {
+    await navigator.clipboard.writeText(btn.dataset.copy);
+    btn.textContent = 'Copiado!';
+    setTimeout(() => btn.textContent = 'Copiar título', 1600);
+  });
+}
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function escapeAttr(s){return escapeHtml(s).replace(/"/g,'&quot;');}
+
+if(location.protocol === 'file:'){
+  showError('Você abriu a página direto do arquivo, sem o servidor. Rode o iniciar.bat ' +
+    '(Windows) ou iniciar.sh (Mac/Linux) na pasta do projeto e acesse http://localhost:8765');
+}
+$('go').addEventListener('click', start);
+$('url').addEventListener('keydown', e => { if(e.key === 'Enter') start(); });
+</script>
+</body>
+</html>
